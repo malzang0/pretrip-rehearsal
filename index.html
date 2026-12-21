@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>리허설 · 나리타 도착 예행연습</title>
+<style>
+:root{--bg:#0f1115;--panel:#181b22;--ink:#f2f4f8;--sub:#a5adbb;--line:#2a2f3a;--acc:#ffd400;--ok:#3ccf7a;--bad:#ff6b5b;--blue:#4c9bff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+.top{position:sticky;top:0;z-index:10;background:#000}
+.stage{position:relative;max-width:960px;margin:0 auto;aspect-ratio:16/9;background:#000;overflow:hidden}
+#player,.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.hud span{background:rgba(0,0,0,.65);color:#fff;font-size:13px;padding:3px 9px;border-radius:12px;backdrop-filter:blur(4px)}
+.hud .where{background:var(--acc);color:#111;font-weight:800}
+.paused{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;pointer-events:none}
+.paused b{background:var(--acc);color:#111;padding:8px 16px;border-radius:24px;font-size:16px}
+.stage.stop .paused{display:grid}
+.fallback{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center;background:#1b1f27;color:#dfe3ea;font-size:15px}
+.stage.nofilm .fallback{display:flex}
+.track{max-width:960px;margin:0 auto;position:relative;height:22px;background:#111;cursor:pointer}
+.track i{position:absolute;left:0;top:9px;height:4px;background:var(--blue);border-radius:2px}
+.track .rail{position:absolute;left:0;right:0;top:9px;height:4px;background:#333;border-radius:2px}
+.track .dot{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#555;border:2px solid #111}
+.track .dot.done{background:var(--ok)}
+.track .dot.next{background:var(--acc)}
+.ctl{max-width:960px;margin:0 auto;display:flex;gap:6px;padding:6px 10px;background:#000}
+.ctl button{flex:1;min-height:44px;border:0;border-radius:10px;background:#242934;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.ctl button.on{background:var(--acc);color:#111}
+main{max-width:960px;margin:0 auto;padding:14px 14px 60px}
+.mission{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.mission .k{font-size:13px;color:var(--acc);font-weight:800}
+h2{font-size:21px;line-height:1.35;margin:4px 0 8px}
+h3{font-size:17px;margin:18px 0 8px}
+p{margin:6px 0}
+.note{font-size:14px;color:var(--sub)}
+.warn{background:#2a2412;border:1px solid #5c4b14;color:#f3dfa0;border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
+.choices{display:grid;gap:8px;margin-top:8px}
+.ch{display:block;width:100%;text-align:left;padding:13px 14px;border:2px solid var(--line);border-radius:12px;background:#20242d;color:var(--ink);cursor:pointer;min-height:52px;font:inherit}
+.ch.right{border-color:var(--ok);background:#15301f}
+.ch.wrong{border-color:var(--bad);background:#3a1a17}
+.go{display:block;width:100%;min-height:54px;margin-top:12px;border:0;border-radius:12px;background:var(--acc);color:#111;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
+.go:disabled{background:#3a3f4a;color:#8a93a3;cursor:not-allowed}
+.fb{display:none;margin-top:10px;padding:10px 12px;border-radius:10px;font-size:15px}
+.fb.show{display:block}.fb.ok{background:#15301f;color:#9be8b9}.fb.no{background:#3a1a17;color:#ffb3a9}
+.order{display:grid;gap:8px}
+.order button{display:flex;gap:10px;align-items:center;padding:12px;border:2px solid var(--line);border-radius:12px;background:#20242d;color:var(--ink);min-height:52px;text-align:left;cursor:pointer;font:inherit}
+.order .n{flex:0 0 28px;height:28px;border-radius:50%;background:#333a46;display:grid;place-items:center;font-weight:800}
+.order button.picked{border-color:var(--ok);background:#15301f}.order button.picked .n{background:var(--ok);color:#111}
+.order button.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+ul.check{list-style:none;padding:0;margin:0}
+ul.check li{display:flex;gap:10px;align-items:flex-start;padding:10px 2px;border-bottom:1px dashed var(--line);cursor:pointer;user-select:none}
+ul.check li:last-child{border-bottom:0}
+ul.check .bx{flex:0 0 26px;height:26px;border:2px solid #6b7482;border-radius:6px;display:grid;place-items:center;font-weight:900;color:#111}
+ul.check li.done .bx{background:var(--ok);border-color:var(--ok)}ul.check li.done .bx::after{content:"✓"}
+ul.check li.done .t{color:var(--sub);text-decoration:line-through}
+/* 입국심사 장면(촬영 금지 구역) */
+.booth{border-radius:12px;overflow:hidden;background:#e9edf3;margin:8px 0}
+.booth svg{display:block;width:100%;height:auto}
+/* 입국카드 */
+.ed{background:#fffdf3;color:#1b2230;border:2px solid #c9b77a;border-radius:10px;padding:12px;margin-top:8px}
+.ed .hd{font-weight:800;text-align:center;font-size:14px;border-bottom:1px solid #c9b77a;padding-bottom:6px;margin-bottom:8px}
+.ed .hd small{display:block;font-weight:400;color:#6b6450}
+.f{margin:10px 0}.f label{display:block;font-size:13px;color:#4a3f1a;font-weight:700}.f label small{font-weight:400;color:#6b6450}
+.f input[type=text]{width:100%;font:inherit;font-size:17px;padding:10px;border:1.5px solid #c9b77a;border-radius:6px;background:#fff;color:#111;text-transform:uppercase}
+.f input.err{border-color:#d33;background:#fdeceb}
+.f .em{display:none;color:#c0281b;font-size:13px;margin-top:4px}.f .em.show{display:block}
+.row{display:flex;gap:8px}.row>div{flex:1}
+.radios{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.radios label{font-weight:400;display:flex;align-items:center;gap:6px;border:1.5px solid #c9b77a;border-radius:6px;padding:8px 10px;background:#fff;font-size:15px;color:#111;cursor:pointer}
+.radios input{width:20px;height:20px}
+.q{border-top:1px dashed #c9b77a;padding-top:8px}
+.ed .submit{display:block;width:100%;min-height:52px;border:0;border-radius:10px;background:#0b5cad;color:#fff;font:inherit;font-weight:800;font-size:17px;cursor:pointer}
+.ed .fb.ok{background:#e5f6ec;color:#137a3e}.ed .fb.no{background:#fdeceb;color:#b42318}
+.persona{background:#1c2638;border-radius:10px;padding:10px 12px;font-size:14px;color:#cfe0ff}
+.officer{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+.officer .av{flex:0 0 42px;height:42px;border-radius:50%;background:#2c3a57;color:#fff;display:grid;place-items:center;font-size:12px}
+.officer .bubble{background:#fff;color:#111;border-radius:12px;padding:10px 12px}
+.say{font-size:20px;font-weight:800}.pron{color:#6b7280;font-size:14px}
+.ch .pron{color:var(--sub)}
+.credit{font-size:13px;color:var(--sub);border-top:1px solid var(--line);margin-top:24px;padding-top:12px}
+.credit a{color:#8fbaff}
+.credit li{margin:4px 0}
+@media(min-width:900px){.top{position:static}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="stage" id="stage">
+    <div id="player"></div>
+    <div class="paused"><b>⏸ 멈춤 · 아래 미션을 풀면 계속</b></div>
+    <div class="fallback" id="fallback"><b>영상을 불러올 수 없습니다</b><span class="note">인터넷 연결을 확인하거나, PC에서는 함께 든 "열기.bat"로 열어 주세요. 아래 미션은 영상 없이도 그대로 진행됩니다.</span></div>
+    <div class="hud"><span class="where" id="where">탑승교</span><span id="clock">0:00</span></div>
+  </div>
+  <div class="track" id="track"><div class="rail"></div><i id="prog"></i></div>
+  <div class="ctl">
+    <button id="play">▶ 걷기 시작</button>
+    <button id="speed">속도 1배</button>
+    <button id="skip">다음 지점 ⏭</button>
+  </div>
+</div>
+
+<main>
+  <div class="mission" id="mission"></div>
+  <div class="credit">
+    <b>영상</b> Attractions Atlas, 「Arriving in Tokyo: Narita Airport Terminal 1 FULL Walkthrough [4K]」(2025년 9월 공개, 나리타 제1터미널) · <a href="https://www.youtube.com/watch?v=PoRkBRWlL4g" target="_blank" rel="noopener">유튜브 원본</a> · 유튜브 공식 퍼가기로 재생합니다.
+    <ul>
+      <li>영상은 2025년 9월 촬영이라 2026년 9월 24일부터 제1터미널에 생긴 <b>공동 키오스크</b>는 영상에 나오지 않습니다(<a href="https://www.customs.go.jp/kaigairyoko/20260918.html" target="_blank" rel="noopener">일본 세관 발표</a>).</li>
+      <li>입국심사장은 촬영 금지 구역이라 영상에서 잘려 있습니다. 그 자리는 그림과 연습으로 대신합니다.</li>
+      <li>입국카드 항목: <a href="https://www.moj.go.jp/isa/content/930002134.pdf" target="_blank" rel="noopener">출입국재류관리청 견본</a> · 지문·얼굴: <a href="https://www.kr.emb-japan.go.jp/itpr_ko/visa_entrance.html" target="_blank" rel="noopener">주한 일본대사관</a> · 도착 순서: <a href="https://www.narita-airport.jp/en/airportguide/inter-arr/" target="_blank" rel="noopener">나리타공항</a></li>
+      <li>연습용이며 공식 안내가 아닙니다. 출발 전 공식 사이트에서 다시 확인하세요.</li>
+    </ul>
+  </div>
+</main>
+
+<script>
+{
+const VID='PoRkBRWlL4g', START=75, END=525;
+// 영상 구간 이름 (초 단위)
+const PLACES=[[0,'탑승교'],[80,'도착 통로'],[150,'갈림길'],[165,'도착 통로'],[245,'검역 구역 입구'],[256,'에스컬레이터'],[300,'도착 통로'],[368,'수하물 찾는 곳으로'],[395,'수하물 수취장']];
+// 멈춤 지점
+const STOPS=[
+ {t:157,id:'fork'},
+ {t:248,id:'quar'},
+ {t:367,id:'imm'},
+ {t:451,id:'belt'},
+ {t:END,id:'end'}
+];
+let player=null,ready=false,film=true,stopIdx=0,mistakes=0,rate=1,route=null;
+const $=id=>document.getElementById(id);
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const stage=$('stage');
+
+// 진행 막대 점
+const track=$('track');
+STOPS.forEach((s,i)=>{const d=document.createElement('span');d.className='dot';d.style.left=((s.t-START)/(END-START)*100)+'%';track.appendChild(d)});
+function dots(){[...track.querySelectorAll('.dot')].forEach((d,i)=>d.className='dot'+(i<stopIdx?' done':i===stopIdx?' next':''))}
+
+// ---------- 미션 화면 ----------
+const M={
+ intro:`<div class="k">출발 전</div><h2>방금 인천에서 온 비행기가 나리타 제1터미널에 내렸습니다</h2>
+  <p>위의 <b>▶ 걷기 시작</b>을 누르면 실제 도착 영상이 이어집니다. 갈림길·검역·입국심사·수하물 안내판에서 영상이 멈추고 미션이 나옵니다.</p>
+  <h3>내리기 전에 손에 쥘 것</h3>
+  <ul class="check" id="prep"><li><span class="bx"></span><span class="t"><b>여권</b> · 가방 말고 손에</span></li><li><span class="bx"></span><span class="t"><b>Visit Japan Web QR 캡처</b> · 없으면 기내에서 받은 종이 입국카드</span></li><li><span class="bx"></span><span class="t"><b>숙소 이름·주소</b></span></li></ul>
+  <p class="note">영상이 느리면 <b>속도 2배</b>, 걷는 구간을 건너뛰려면 <b>다음 지점으로</b>를 누르세요.</p>`,
+ walk:`<div class="k">이동 중</div><h2>영상을 보며 표지판을 따라가세요</h2><p class="note">노란 표지판(到着 Arrivals)이 계속 보이는지 확인해 보세요. 다음 멈춤 지점까지 걷는 중입니다.</p>`,
+ fork:`<div class="k">미션 1 · 갈림길</div><h2>바닥과 천장에 두 방향이 나옵니다. 어디로?</h2>
+  <p class="note">영상 화면 속 바닥 글자를 보세요. 왼쪽은 <b>Arrivals</b>, 오른쪽은 <b>International Transfer</b>입니다.</p>
+  <div class="choices" data-quiz><button class="ch" data-ok="1">왼쪽 · Arrivals (도착) 노란 표지</button><button class="ch" data-why="다른 나라로 갈아타는 사람의 길입니다. 일본에 들어가려면 Arrivals.">오른쪽 · International Transfer (국제선 환승) 초록 표지</button></div><div class="fb"></div>`,
+ quar:`<div class="k">미션 2 · 검역 구역</div><h2>"촬영 금지" 표지가 나타났습니다</h2>
+  <p>여기부터 검역·입국심사 구역이라 사진·영상을 찍으면 안 됩니다. 영상 속 카메라도 곧 꺼집니다.</p>
+  <p>몸 상태가 괜찮습니다. 검역(検疫 Quarantine)은 어떻게 할까요?</p>
+  <div class="choices" data-quiz><button class="ch" data-why="건강하면 줄 설 필요가 없습니다. 2026년 현재 사전 건강 등록도 필요 없습니다.">검역 창구에 줄 서서 여권을 보여준다</button><button class="ch" data-ok="1" data-okmsg="맞습니다. 열화상 카메라 아래를 그냥 지나갑니다. 열·기침 등 증상이 있을 때만 창구에 알립니다.">그냥 걸어서 지나간다</button></div><div class="fb"></div>`,
+ imm:null, // 동적으로 만듦
+ belt:`<div class="k">미션 4 · 수하물</div><h2>입국심사 통과! 이제 짐을 찾을 차례</h2>
+  <p>영상 속 파란 안내판을 보세요. 줄마다 <b>출발 도시(From) · 편명(Flight) · 벨트 번호(B1~B8)</b>가 있습니다.</p>
+  <p>인천에서 온 내 짐이 어느 벨트로 나오는지 어떻게 찾을까요?</p>
+  <div class="choices" data-quiz><button class="ch" data-why="항공사 이름만으로는 여러 편이 섞여 있어 헷갈립니다.">항공사 로고를 찾는다</button><button class="ch" data-ok="1" data-okmsg="맞습니다. 탑승권의 편명(예: KE1234)이나 SEOUL/INCHEON 줄을 찾고 옆의 B 번호 벨트로 갑니다.">출발 도시(SEOUL/INCHEON)나 내 편명을 찾아 옆의 B 번호를 본다</button><button class="ch" data-why="벨트마다 다른 비행기 짐이 나옵니다. 엉뚱한 벨트에서 기다리면 시간만 갑니다.">가장 가까운 벨트에서 기다린다</button></div><div class="fb"></div>`,
+ end:null
+};
+
+function render(key){
+  const m=$('mission');
+  if(key==='imm'){m.innerHTML=immHTML();bindImm();}
+  else if(key==='end'){m.innerHTML=endHTML();}
+  else m.innerHTML=M[key];
+  bindQuiz(m);
+  if(['fork','quar','belt'].includes(key)){const b=document.createElement('button');b.className='go';b.textContent='계속 걷기 ▶';b.disabled=true;b.id='cont';b.onclick=resume;m.appendChild(b);}
+  m.scrollIntoView({block:'start',behavior:'smooth'});
+}
+function bindQuiz(root){
+  root.querySelectorAll('[data-quiz]').forEach(q=>{const fb=q.nextElementSibling;
+    q.querySelectorAll('.ch').forEach(b=>b.addEventListener('click',()=>{
+      if(b.dataset.ok){b.classList.add('right');fb.className='fb show ok';fb.textContent='✓ '+(b.dataset.okmsg||'맞습니다.');q.dataset.solved=1;}
+      else{b.classList.add('wrong');mistakes++;fb.className='fb show no';fb.textContent='✗ '+b.dataset.why;}
+      const c=$('cont');if(c)c.disabled=!!root.querySelector('[data-quiz]:not([data-solved])');
+    }));});
+}
+document.addEventListener('click',e=>{const li=e.target.closest('ul.check li');if(li){li.classList.toggle('done');if(li.closest('#handover'))immGate();}});
+
+// ---------- 입국심사 (영상 없는 구간) ----------
+const P={fam:"KIM",giv:"MINJI"};
+function immHTML(){return `<div class="k">미션 3 · 입국심사 (영상이 잘린 구간)</div><h2>입국심사장(入国審査) 도착</h2>
+ <div class="booth"><svg viewBox="0 0 640 250" role="img" aria-label="입국심사장 그림: 외국인용과 일본인용 줄, 심사 부스"><rect width="640" height="250" fill="#e9edf3"/><rect x="24" y="14" width="300" height="38" rx="4" fill="#222"/><text x="38" y="40" fill="#fff" font-size="17" font-weight="700">外国人 Foreign Passports</text><rect x="360" y="14" width="256" height="38" rx="4" fill="#222"/><text x="374" y="40" fill="#fff" font-size="17" font-weight="700">日本人 Japanese</text><g fill="#fff" stroke="#8a94a6"><rect x="34" y="70" width="80" height="56" rx="4"/><rect x="134" y="70" width="80" height="56" rx="4"/><rect x="234" y="70" width="80" height="56" rx="4"/><rect x="376" y="70" width="226" height="56" rx="4"/></g><text x="398" y="104" font-size="13" fill="#555">일본인용 얼굴인식 게이트</text><g fill="#26334d"><circle cx="74" cy="90" r="9"/><circle cx="174" cy="90" r="9"/><circle cx="274" cy="90" r="9"/></g><g stroke="#b4bcc9" stroke-width="3"><line x1="34" y1="155" x2="314" y2="155"/><line x1="34" y1="185" x2="314" y2="185"/><line x1="34" y1="215" x2="314" y2="215"/></g><g fill="#4b5563"><circle cx="90" cy="170" r="8"/><circle cx="130" cy="170" r="8"/><circle cx="170" cy="200" r="8"/><circle cx="210" cy="200" r="8"/><circle cx="250" cy="230" r="8"/></g></svg></div>
+ <p class="note">그림입니다. 이 구역은 촬영 금지라 실제 영상이 없습니다.</p>
+ <h3>① 내 상황은?</h3>
+ <div class="choices"><button class="ch" data-route="vjw">Visit Japan Web QR이 있다</button><button class="ch" data-route="paper">QR이 없다, 종이 입국카드를 쓴다</button></div>
+ <div id="immbody"></div>`;}
+function bindImm(){document.querySelectorAll('[data-route]').forEach(b=>b.addEventListener('click',()=>{route=b.dataset.route;document.querySelectorAll('[data-route]').forEach(x=>x.classList.toggle('right',x===b));$('immbody').innerHTML=route==='vjw'?vjwHTML():paperHTML();if(route==='vjw')bindOrder();else bindCard();}));}
+function vjwHTML(){return `<div class="warn">2026년 9월 24일부터 제1·2터미널에도 <b>공동 키오스크</b>가 생겼습니다. 심사 부스 앞 단말기에서 미리 지문·얼굴을 등록합니다. (영상은 2025년 촬영이라 안 나옵니다)</div>
+ <h3>② 키오스크 순서 맞추기</h3><p class="note">1번부터 순서대로 누르세요.</p>
+ <div class="order" id="order"><button data-i="3"><span class="n"></span>화면 정보를 확인하고 터치</button><button data-i="1"><span class="n"></span>Visit Japan Web QR을 비춘다</button><button data-i="5"><span class="n"></span>얼굴 촬영 (모자·안경·마스크 벗기)</button><button data-i="2"><span class="n"></span>여권 사진면을 스캐너에 올린다</button><button data-i="4"><span class="n"></span>양손을 지문 판에 올린다</button></div><div class="fb" id="ofb"></div><div id="after"></div>`;}
+function bindOrder(){let need=1;document.querySelectorAll('#order button').forEach(b=>b.addEventListener('click',()=>{if(b.classList.contains('picked')||need>5)return;
+ if(+b.dataset.i===need){b.classList.add('picked');b.querySelector('.n').textContent=need;need++;if(need===6){const f=$('ofb');f.className='fb show ok';f.textContent='✓ 키오스크 완료. 이제 외국인 구역의 "키오스크 이용자 전용" 부스로 갑니다.';boothPart();}}
+ else{mistakes++;b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');}}));}
+function paperHTML(){return `<h3>② 종이 입국카드 쓰기</h3><div class="persona"><b>연습용 인물</b> 김민지 (KIM MINJI) · 1990년 5월 12일생 · 서울 · 관광 · 편명 KE1234(가상) · 4일<br>숙소 HOTEL SAKURA UENO(가상), 1-2-3 UENO, TAITO-KU, TOKYO · TEL 03-1234-5678</div>
+ <form class="ed" id="ed" autocomplete="off" novalidate><div class="hd">外国人入国記録 DISEMBARKATION CARD FOR FOREIGNER<small>연습용 재현 · 실제 양식 항목 순서</small></div>
+ <div class="row"><div class="f"><label>Family Name <small>성</small></label><input type="text" name="fam" id="ed-fam"><div class="em"></div></div><div class="f"><label>Given Names <small>이름</small></label><input type="text" name="giv" id="ed-giv"><div class="em"></div></div></div>
+ <div class="f"><label>Date of Birth <small>일 월 년 (DD MM YYYY)</small></label><input type="text" name="dob" id="ed-dob" inputmode="numeric"><div class="em"></div></div>
+ <div class="row"><div class="f"><label>Home Address · Country <small>나라</small></label><input type="text" name="cty" id="ed-cty"><div class="em"></div></div><div class="f"><label>City <small>도시</small></label><input type="text" name="city" id="ed-city"><div class="em"></div></div></div>
+ <div class="f"><label>Purpose of visit</label><div class="radios"><label><input type="radio" name="pur" value="tour">観光 Tourism</label><label><input type="radio" name="pur" value="biz">商用 Business</label><label><input type="radio" name="pur" value="rel">親族訪問 Visiting relatives</label><label><input type="radio" name="pur" value="oth">その他 Others</label></div><div class="em"></div></div>
+ <div class="f"><label>Last flight No. <small>편명</small></label><input type="text" name="flt" id="ed-flt"><div class="em"></div></div>
+ <div class="f"><label>Intended length of stay <small>체류 기간</small></label><input type="text" name="len" id="ed-len" placeholder="예: 3 DAYS"><div class="em"></div></div>
+ <div class="f"><label>Intended address in Japan <small>숙소</small></label><input type="text" name="adr" id="ed-adr"><div class="em"></div></div>
+ <div class="f"><label>TEL</label><input type="text" name="tel" id="ed-tel" inputmode="tel"><div class="em"></div></div>
+ <div class="f q"><label>1. 일본에서 강제퇴거·상륙거부를 받은 적이 있나요?</label><div class="radios"><label><input type="radio" name="q1" value="y">Yes</label><label><input type="radio" name="q1" value="n">No</label></div><div class="em"></div></div>
+ <div class="f q"><label>2. 형사 유죄 판결을 받은 적이 있나요?</label><div class="radios"><label><input type="radio" name="q2" value="y">Yes</label><label><input type="radio" name="q2" value="n">No</label></div><div class="em"></div></div>
+ <div class="f q"><label>3. 마약·총포·도검·화약류를 가지고 있나요?</label><div class="radios"><label><input type="radio" name="q3" value="y">Yes</label><label><input type="radio" name="q3" value="n">No</label></div><div class="em"></div></div>
+ <div class="f"><label>Signature <small>서명 (이름으로 대신)</small></label><input type="text" name="sig" id="ed-sig" style="text-transform:none"><div class="em"></div></div>
+ <button type="submit" class="submit">제출 (검사하기)</button><div class="fb" id="edfb"></div></form>
+ <p class="note">2027년 1월부터 "일본 법령을 지킬 의사가 있습니까?" 질문이 추가될 예정입니다(보도).</p><div id="after"></div>`;}
+function bindCard(){const form=$('ed');const norm=v=>(v||'').toUpperCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();const dg=v=>(v||'').replace(/\D/g,'');const H=/[ㄱ-ㅎ가-힣]/;let passed=false;
+ form.addEventListener('submit',e=>{e.preventDefault();const v=n=>form.elements[n].value;let bad=0;
+  const t=(n,ok,msg)=>{const el=form.querySelector('[name='+n+']');const box=el.closest('.f');const em=box.querySelector('.em');form.querySelectorAll('[name='+n+'][type=text]').forEach(x=>x.classList.toggle('err',!ok));em.textContent=ok?'':msg;em.classList.toggle('show',!ok);if(!ok)bad++;};
+  t('fam',!H.test(v('fam'))&&norm(v('fam'))==='KIM',H.test(v('fam'))?'한글 말고 여권 영문 성: KIM':'성만: KIM');
+  t('giv',norm(v('giv')).replace(/[\s-]/g,'')==='MINJI','여권 영문 이름: MINJI');
+  const d=dg(v('dob'));t('dob',d==='12051990',d==='19900512'?'순서 주의! 일·월·년: 12 05 1990':'일·월·년 순서로: 12 05 1990');
+  t('cty',['KOREA','REPUBLIC OF KOREA','SOUTH KOREA','KOR'].includes(norm(v('cty'))),'영어로: KOREA');
+  t('city',norm(v('city'))==='SEOUL','영어로: SEOUL');
+  const pur=form.querySelector('[name=pur]:checked');t('pur',pur&&pur.value==='tour','관광이면 Tourism');
+  t('flt',norm(v('flt')).replace(/\s/g,'')==='KE1234','탑승권 편명 그대로: KE1234');
+  const L=norm(v('len'));t('len',/^4\s*(DAY|DAYS)?$/.test(L),'4 DAYS');
+  t('adr',/SAKURA|UENO/.test(norm(v('adr'))),'숙소를 비우면 심사에서 다시 물어봅니다: HOTEL SAKURA UENO');
+  t('tel',dg(v('tel'))==='0312345678','숙소 전화: 03-1234-5678');
+  ['q1','q2','q3'].forEach(q=>{const c=form.querySelector('[name='+q+']:checked');t(q,c&&c.value==='n',c?'해당 없으면 No':'Yes/No 꼭 체크');});
+  t('sig',v('sig').trim().length>=2,'서명이 없으면 돌려보냅니다');
+  const fb=$('edfb');if(bad){mistakes++;fb.className='fb show no';fb.textContent='✗ 고칠 곳 '+bad+'군데';const f=form.querySelector('.em.show');if(f)f.closest('.f').scrollIntoView({block:'center',behavior:'smooth'});}
+  else{fb.className='fb show ok';fb.textContent='✓ 완벽합니다. 여권과 함께 부스에 냅니다.';if(!passed){passed=true;boothPart();}}
+ });}
+const IV=[
+ {q:"What's the purpose of your visit?",k:"방문 목적이 뭐예요?",a:[["Sightseeing.","싸잇씽",1],["Yes, I am.","예스 아이 엠",0,"목적을 물었습니다. 한 단어로 Sightseeing."],["Business card.","비즈니스 카드",0,"명함이라는 뜻. 관광이면 Sightseeing."]]},
+ {q:"How long will you stay?",k:"얼마나 머물러요?",a:[["Four days.","포 데이즈",1],["Ueno.","우에노",0,"장소가 아니라 기간: Four days."],["Since yesterday.","신스 예스터데이",0,"앞으로 머물 날수로: Four days."]]},
+ {q:"Where will you stay?",k:"어디서 묵어요?",a:[["Hotel Sakura in Ueno.","호텔 사쿠라 인 우에노",1],["Four days.","포 데이즈",0,"장소를 물었습니다. 숙소 이름이나 예약 화면."],["I don't know.","아이 돈 노우",0,"추가 질문을 받습니다. 예약 화면을 미리 띄워 두세요."]]}
+];
+function boothPart(){const a=$('after');
+ const items=route==='vjw'?['<b>여권</b>을 내민다 (지문·얼굴은 키오스크에서 끝)']:['<b>여권</b>과 <b>입국카드</b>를 함께 내민다','안내에 따라 <b>양손 검지</b>를 지문 판에','지문 판 위 <b>카메라</b>를 보고 얼굴 촬영'];
+ a.innerHTML=`<h3>③ 어느 줄?</h3><div class="choices" data-quiz><button class="ch" data-why="일본 여권 전용입니다.">日本人 Japanese (줄이 짧아서)</button><button class="ch" data-ok="1">外国人 Foreign Passports</button></div><div class="fb"></div>
+ <h3>④ 부스에서</h3><ul class="check" id="handover">${items.map(t=>'<li><span class="bx"></span><span class="t">'+t+'</span></li>').join('')}</ul>
+ <h3>⑤ 심사관 질문</h3><p class="note">자주 나오는 예시입니다(아무것도 묻지 않을 때도 많습니다).</p>
+ ${IV.map((x,i)=>`<div class="officer"><div class="av">심사관</div><div class="bubble"><div class="say">${x.q}</div><div class="pron">${x.k}</div></div></div><div class="choices" data-iv="${i}">${x.a.map((y,j)=>`<button class="ch" data-j="${j}"><b>${y[0]}</b> <span class="pron">[${y[1]}]</span></button>`).join('')}</div><div class="fb"></div>`).join('')}
+ <div class="warn">통과하면 여권에 <b>상륙허가 스티커</b>를 붙여 줍니다. 한국 여권은 관광이면 비자 없이 최대 90일.</div>
+ <button class="go" id="cont" disabled>입국심사 통과, 계속 걷기 ▶</button>`;
+ bindQuiz(a);const done=new Set();
+ a.querySelectorAll('[data-iv]').forEach(box=>box.querySelectorAll('.ch').forEach(b=>b.addEventListener('click',()=>{const x=IV[box.dataset.iv].a[b.dataset.j];const fb=box.nextElementSibling;
+  if(x[2]){b.classList.add('right');fb.className='fb show ok';fb.textContent='✓ 짧게 말해도 충분합니다.';done.add(box.dataset.iv);}else{b.classList.add('wrong');mistakes++;fb.className='fb show no';fb.textContent='✗ '+x[3];}
+  a.dataset.ivdone=done.size;immGate();})));
+ a.querySelector('[data-quiz]').addEventListener('click',immGate);
+ $('cont').onclick=resume;a.scrollIntoView({block:'start',behavior:'smooth'});
+}
+function immGate(){const a=$('after');if(!a||!$('cont'))return;const ok=a.querySelector('[data-quiz][data-solved]')&&!a.querySelector('#handover li:not(.done)')&&(+a.dataset.ivdone===IV.length);$('cont').disabled=!ok;}
+function endHTML(){return `<div class="k">구간 완료</div><h2>입국 구간 끝! 짐을 찾았습니다</h2><p>틀린 횟수 <b>${mistakes}번</b> · 경로: ${route==='vjw'?'Visit Japan Web + 키오스크':'종이 입국카드'}</p><p class="note">다음 구간은 <b>세관 → 도착 로비 → 시내 이동</b>입니다(다음 시안). 다른 경로로 한 번 더 해 보려면 새로고침하세요.</p>`;}
+
+// ---------- 영상 제어 ----------
+function where(t){let w=PLACES[0][1];for(const [s,n] of PLACES)if(t>=s)w=n;return w;}
+function stopNow(){const s=STOPS[stopIdx];if(player&&ready){player.pauseVideo();player.seekTo(s.t,true);}stage.classList.add('stop');dots();render(s.id);setPlay(false);}
+function resume(){stage.classList.remove('stop');stopIdx++;dots();if(stopIdx>=STOPS.length)return;render('walk');if(player&&ready&&film){player.playVideo();setPlay(true);}else{stopNow();}}
+function setPlay(on){$('play').textContent=on?'⏸ 잠깐 멈춤':'▶ 걷기 계속';}
+let tickT=null;
+function tick(){if(!player||!ready)return;const t=player.getCurrentTime();$('clock').textContent=fmt(t);$('where').textContent=where(t);$('prog').style.width=Math.max(0,Math.min(100,(t-START)/(END-START)*100))+'%';
+ const s=STOPS[stopIdx];if(s&&!stage.classList.contains('stop')&&t>=s.t-0.3&&player.getPlayerState()===1){stopNow();}}
+$('play').onclick=()=>{if(!film){if(!stage.classList.contains('stop'))stopNow();return;}if(!ready)return;if(stage.classList.contains('stop'))return;const st=player.getPlayerState();if(st===1){player.pauseVideo();setPlay(false);}else{if(stopIdx===0&&player.getCurrentTime()<START)player.seekTo(START,true);player.playVideo();setPlay(true);if($('prep'))render('walk');setTimeout(()=>{if(player.getPlayerState()!==1&&!stage.classList.contains('stop'))$('where').textContent='영상 화면을 한 번 직접 눌러 주세요';},2000);}};
+$('speed').onclick=()=>{rate=rate===1?2:1;$('speed').textContent='속도 '+rate+'배';$('speed').classList.toggle('on',rate===2);if(ready)player.setPlaybackRate(rate);};
+$('skip').onclick=()=>{if(stage.classList.contains('stop'))return;if(!film||!ready){stopNow();return;}const s=STOPS[stopIdx];player.seekTo(Math.max(START,s.t-4),true);player.playVideo();setPlay(true);if($('prep'))render('walk');};
+track.addEventListener('click',()=>{}); // 임의 이동 막음: 멈춤 지점 순서를 지키기 위해
+
+function noFilm(why){film=false;stage.classList.add('nofilm');$('play').textContent='▶ 미션 시작';$('where').textContent='영상 없음';console.warn('영상 불가:',why);}
+window.onYouTubeIframeAPIReady=function(){
+  player=new YT.Player('player',{videoId:VID,host:'https://www.youtube-nocookie.com',playerVars:{start:START,playsinline:1,rel:0,modestbranding:1,controls:0,disablekb:1,fs:0,iv_load_policy:3,origin:location.origin==='null'?undefined:location.origin},
+   events:{onReady:()=>{ready=true;clearTimeout(failT);tickT=setInterval(tick,250);},onStateChange:e=>{if(e.data===1&&stage.classList.contains('stop'))player.pauseVideo();if(e.data===1)setPlay(true);},onError:e=>noFilm('error '+e.data)}});
+};
+const failT=setTimeout(()=>{if(!ready)noFilm('timeout');},10000);
+if(location.protocol==='file:'){/* 파일로 직접 열면 유튜브가 재생을 거부(오류 153) */ noFilm('file');clearTimeout(failT);}
+else{const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{clearTimeout(failT);noFilm('api blocked');};document.head.appendChild(s);}
+const topEl=document.querySelector('.top');const pad=()=>{document.documentElement.style.scrollPaddingTop=(getComputedStyle(topEl).position==='sticky'?topEl.offsetHeight+8:8)+'px'};pad();addEventListener('resize',pad);
+window.__rh={get stopIdx(){return stopIdx},get film(){return film},get ready(){return ready}};
+render('intro');dots();
+}
+</script>
+</body>
+</html>
