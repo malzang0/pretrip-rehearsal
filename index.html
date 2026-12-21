@@ -11,13 +11,14 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
 .top{position:sticky;top:0;z-index:10;background:#000}
 .stage{position:relative;max-width:960px;margin:0 auto;aspect-ratio:16/9;background:#000;overflow:hidden}
-#player,.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#player,.stage iframe{position:absolute;left:0;top:-13%;width:100%;height:126%;border:0}
+/* 유튜브 제목줄·하단 추천 영상 띠를 화면 밖으로 잘라 냄 */
 .hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
 .hud span{background:rgba(0,0,0,.65);color:#fff;font-size:13px;padding:3px 9px;border-radius:12px;backdrop-filter:blur(4px)}
 .hud .where{background:var(--acc);color:#111;font-weight:800}
-.paused{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;pointer-events:none}
-.paused b{background:var(--acc);color:#111;padding:8px 16px;border-radius:24px;font-size:16px}
-.stage.stop .paused{display:grid}
+.paused{position:absolute;right:10px;bottom:10px;display:none;pointer-events:none}
+.paused b{background:var(--acc);color:#111;padding:5px 12px;border-radius:16px;font-size:13px}
+.stage.stop .paused{display:block}
 .fallback{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center;background:#1b1f27;color:#dfe3ea;font-size:15px}
 .stage.nofilm .fallback{display:flex}
 .track{max-width:960px;margin:0 auto;position:relative;height:22px;background:#111;cursor:pointer}
@@ -90,7 +91,7 @@ ul.check li.done .t{color:var(--sub);text-decoration:line-through}
 <div class="top">
   <div class="stage" id="stage">
     <div id="player"></div>
-    <div class="paused"><b>⏸ 멈춤 · 아래 미션을 풀면 계속</b></div>
+    <div class="paused"><b>⏸ 멈춤 · 화면을 보고 미션 풀기</b></div>
     <div class="fallback" id="fallback"><b>영상을 불러올 수 없습니다</b><span class="note">인터넷 연결을 확인하거나, PC에서는 함께 든 "열기.bat"로 열어 주세요. 아래 미션은 영상 없이도 그대로 진행됩니다.</span></div>
     <div class="hud"><span class="where" id="where">탑승교</span><span id="clock">0:00</span></div>
   </div>
